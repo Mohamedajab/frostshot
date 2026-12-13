@@ -6,6 +6,7 @@ autoexamples = false
 description = "Turn code and ANSI terminal output into crisp SVG, PNG and WebP images, entirely offline"
 license = "MIT"
 repository = "https://github.com/Mohamedajab/frostshot"
+documentation = "https://docs.rs/frostshot"
 readme = "README.md"
 keywords = ["screenshot", "syntax-highlighting", "terminal", "svg", "cli"]
 categories = ["command-line-utilities", "multimedia::images", "development-tools"]

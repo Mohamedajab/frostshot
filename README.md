@@ -4,17 +4,17 @@
 
 A Rust library and CLI for creating sharp SVG, PNG and lossless WebP screenshots, entirely offline. Syntax highlighting, ANSI colors, window frames and a bundled JetBrains Mono font work without a browser, account or installed font.
 
-![Rust duration formatting, rendered by Frostshot](examples/hero.png)
+![Rust duration formatting, rendered by Frostshot](https://raw.githubusercontent.com/Mohamedajab/frostshot/main/examples/hero.png)
 
 [![CI](https://github.com/Mohamedajab/frostshot/actions/workflows/main.yml/badge.svg)](https://github.com/Mohamedajab/frostshot/actions/workflows/main.yml)
-[Releases](https://github.com/Mohamedajab/frostshot/releases) · [Examples](examples) · [Report a bug](https://github.com/Mohamedajab/frostshot/issues)
+[crates.io](https://crates.io/crates/frostshot) · [API docs](https://docs.rs/frostshot) · [Releases](https://github.com/Mohamedajab/frostshot/releases) · [Examples](examples) · [Report a bug](https://github.com/Mohamedajab/frostshot/issues)
 
 ## Install
 
 Download a binary from [Releases](https://github.com/Mohamedajab/frostshot/releases), or build with a current stable Rust toolchain:
 
 ```sh
-cargo install --git https://github.com/Mohamedajab/frostshot --locked
+cargo install frostshot --locked
 ```
 
 ## Make your first image
@@ -81,13 +81,13 @@ JSON additionally exposes border radius, border color/width, and shadow blur/off
 
 ```toml
 [dependencies]
-frostshot = { git = "https://github.com/Mohamedajab/frostshot", tag = "v0.1.0" }
+frostshot = "0.1"
 ```
 
 ```rust
 use frostshot::{render, Config};
 
-fn main() -> anyhow::Result<()> {
+fn main() -> Result<(), Box<dyn std::error::Error>> {
     let config = Config {
         title: "main.rs".into(),
         show_line_numbers: true,
