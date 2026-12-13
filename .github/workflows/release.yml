@@ -1,0 +1,50 @@
+name: Release binaries
+on:
+  release:
+    types: [published]
+permissions:
+  contents: read
+jobs:
+  binaries:
+    permissions:
+      contents: write
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            platform: linux-x86_64
+            binary: frostshot
+          - os: macos-15-intel
+            platform: macos-x86_64
+            binary: frostshot
+          - os: macos-latest
+            platform: macos-aarch64
+            binary: frostshot
+          - os: windows-latest
+            platform: windows-x86_64
+            binary: frostshot.exe
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - run: rustup toolchain install stable --profile minimal
+      - run: rustup default stable
+      - run: cargo test --locked
+      - run: cargo build --release --locked
+      - name: Package binary and license
+        shell: bash
+        env:
+          BINARY: ${{ matrix.binary }}
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          mkdir -p dist
+          cp "target/release/$BINARY" LICENSE README.md assets/OFL.txt dist/
+          tar -czf "frostshot-$PLATFORM.tar.gz" -C dist .
+      - name: Attach to release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name }}
+          PLATFORM: ${{ matrix.platform }}
+        run: gh release upload "$TAG" "frostshot-$PLATFORM.tar.gz" --clobber

@@ -1,383 +1,121 @@
-# Freeze
+# Frostshot
 
-<p>
-  <a href="https://stuff.charm.sh/freeze/freeze-4k.png"><img src="https://github.com/charmbracelet/freeze/assets/25087/de76b799-fa67-4b5b-8da2-d990ca5b4e06" width="500" /></a><br>
-  <a href="https://github.com/charmbracelet/freeze/releases"><img src="https://img.shields.io/github/release/charmbracelet/freeze.svg" alt="Latest Release"></a>
-  <a href="https://github.com/charmbracelet/freeze/actions"><img src="https://github.com/charmbracelet/freeze/workflows/build/badge.svg" alt="Build Status"></a>
-</p>
+**Turn code and terminal output into images worth sharing.**
 
-Generate images of code and terminal output.
+A Rust library and CLI for creating sharp SVG, PNG and lossless WebP screenshots, entirely offline. Syntax highlighting, ANSI colors, window frames and a bundled JetBrains Mono font work without a browser, account or installed font.
 
-<p align="left">
-  <a><img width="600" src="https://vhs.charm.sh/vhs-1C6z5SUKlTdqdj4KL1ADlH.gif" alt="Freeze code screenshot"></a>
-</p>
+![Rust duration formatting, rendered by Frostshot](examples/hero.png)
 
-## Examples
+[![CI](https://github.com/Mohamedajab/frostshot/actions/workflows/main.yml/badge.svg)](https://github.com/Mohamedajab/frostshot/actions/workflows/main.yml)
+[Releases](https://github.com/Mohamedajab/frostshot/releases) · [Examples](examples) · [Report a bug](https://github.com/Mohamedajab/frostshot/issues)
 
-Freeze generates PNGs, SVGs, and WebPs of code and terminal output alike.
+## Install
 
-### Generate an image of code
+Download a binary from [Releases](https://github.com/Mohamedajab/frostshot/releases), or build with a current stable Rust toolchain:
 
 ```sh
-freeze artichoke.hs -o artichoke.png
+cargo install --git https://github.com/Mohamedajab/frostshot --locked
 ```
 
-<p align="center">
-  <a href="https://github.com/charmbracelet/freeze/assets/42545625/f15efdda-8e9b-4cb1-9e87-3d32b692eb7c">
-    <img alt="output of freeze command, Haskell code block" src="./test/golden/svg/shadow.svg" width="800" />
-  </a>
-</p>
-
-### Generate an image of terminal output
-
-You can use `freeze` to capture ANSI output of a terminal command with the
-`--execute` flag.
-
-```bash
-freeze --execute "eza -lah"
-```
-
-<p align="center">
-  <a href="https://github.com/charmbracelet/freeze/assets/42545625/aa5447ed-999a-4809-909d-67093d758f5a">
-    <img alt="output of freeze command, ANSI" src="./test/golden/svg/eza.svg" width="800" />
-  </a>
-</p>
-
-Freeze is also [super customizable](#customization) and ships with an [interactive TUI](#interactive-mode).
-
-## Installation
+## Make your first image
 
 ```sh
-# macOS or Linux
-brew install charmbracelet/tap/freeze
-
-# Arch Linux (btw)
-yay -S freeze
-
-# Nix
-nix-env -iA nixpkgs.charm-freeze
+frostshot src/main.rs -o code.png --title main.rs --line-numbers
+frostshot src/main.rs -o code.svg --theme InspiredGitHub --base
+frostshot src/main.rs -o code.webp --lines 5,25 --wrap 80
 ```
 
-Or, download it:
-
-- [Packages][releases] are available in Debian and RPM formats
-- [Binaries][releases] are available for Linux, macOS, and Windows
-
-Or, just install it with `go`:
+Pipe a command's output into an image. Ask the command to emit color when piping if it supports that option:
 
 ```sh
-go install github.com/charmbracelet/freeze@latest
+cargo test --color always 2>&1 | frostshot --language ansi -o tests.png
+git -c color.ui=always diff | frostshot --language ansi -o diff.svg
 ```
 
-[releases]: https://github.com/charmbracelet/freeze/releases
+SVG text is converted to vector paths, so recipients do not need the font. SVG also includes a plain-text description of the input transcript for accessibility, including content clipped by fixed dimensions. PNG and WebP use a 2× pixel scale by default; `--scale 1` produces a smaller image.
 
-## Customization
+## Redact before sharing
 
-### Interactive mode
-
-Freeze features a fully interactive mode for easy customization.
-
-```bash
-freeze --interactive
+```sh
+frostshot logs.txt -o logs.png --redact-secrets
+frostshot config.txt -o config.svg --redact 'private@example\.com'
 ```
 
-<img alt="freeze interactive mode" src="https://vhs.charm.sh/vhs-1AGhIlc2Mtn9Ltc8vPtaAP.gif" width="400" />
+`--redact-secrets` masks common GitHub tokens, AWS access key IDs, bearer tokens and password/key assignments. Repeated `--redact` expressions replace entire matches. Redaction happens after ANSI decoding and before highlighting, including in the SVG description. If redaction changes an ANSI transcript, terminal colors are removed from that transcript. Pattern matching cannot find every secret: review the result before sharing. Titles are supplied separately and are not redacted.
 
-Settings are written to `$XDG_CONFIG/freeze/user.json` and can be accessed with
-`freeze --config user`.
+## Customize
 
-### Flags
-
-Screenshots can be customized with `--flags` or [Configuration](#configuration) files.
-
-> [!NOTE]
-> You can view all freeze customization with `freeze --help`.
-
-- [`-b`](#background), [`--background`](#background): Apply a background fill.
-- [`-c`](#configuration), [`--config`](#configuration): Base configuration file or template.
-- [`-l`](#language), [`--language`](#language): Language to apply to code
-- [`-m`](#margin), [`--margin`](#margin): Apply margin to the window.
-- [`-o`](#output), [`--output`](#output): Output location for .svg, .png, .jpg.
-- [`-p`](#padding), [`--padding`](#padding): Apply padding to the code.
-- [`-r`](#border-radius), [`--border.radius`](#border-radius): Corner radius of window.
-- [`-t`](#theme), [`--theme`](#theme): Theme to use for syntax highlighting.
-- [`-w`](#window), [`--window`](#window): Display window controls.
-- [`-H`](#height), [`--height`](#height): Height of terminal window.
-- [`--border.width`](#border-width): Border width thickness.
-- [`--border.color`](#border-width): Border color.
-- [`--shadow.blur`](#shadow): Shadow Gaussian Blur.
-- [`--shadow.x`](#shadow): Shadow offset x coordinate.
-- [`--shadow.y`](#shadow): Shadow offset y coordinate.
-- [`--font.family`](#font): Font family to use for code.
-- [`--font.ligatures`](#font): Use ligatures in the font.
-- [`--font.size`](#font): Font size to use for code.
-- [`--font.file`](#font): File path to the font to use (embedded in the SVG).
-- [`--line-height`](#font): Line height relative to font size.
-- [`--show-line-numbers`](#line-numbers): Show line numbers.
-- [`--lines`](#line-numbers): Lines to capture (start,end).
-
-### Language
-
-If possible, `freeze` auto-detects the language from the file name or analyzing
-the file contents. Override this inference with the `--language` flag.
-
-```bash
-cat artichoke.hs | freeze --language haskell
+```sh
+frostshot --list-themes
+frostshot --list-languages
+frostshot --dump-config > frostshot.json
+frostshot main.rs --config frostshot.json --title 'A small Rust tool' -o demo.png
 ```
 
-<br />
+CLI options override JSON settings. Unknown JSON fields are rejected. Useful options:
 
-<a href="https://github.com/charmbracelet/freeze/assets/42545625/d746f028-3d51-4bfd-ba81-94bbc47b3587">
-  <img alt="output of freeze command, Haskell code block" src="./test/golden/svg/haskell.svg" width="600" />
-</a>
+| Option | Effect |
+| --- | --- |
+| `--theme NAME` | Frost, or any bundled Syntect theme |
+| `--language NAME` | Language name or extension; `ansi` preserves terminal colors |
+| `--title TEXT` | Window title |
+| `--base` | Minimal frame, no window controls or outer margin |
+| `--no-window` | Hide window controls |
+| `--line-numbers` | Number rendered lines, starting at 1 |
+| `--lines START,END` | Select an inclusive source range |
+| `--wrap COLUMNS` | Wrap long lines by display width |
+| `--padding 20,32` | CSS-style spacing: one, two or four pixel values |
+| `--margin 48` | Space around the frame |
+| `--font-size 18` | Font size in logical pixels |
+| `--line-height 1.6` | Line height multiplier |
+| `--width 900 --height 500` | Fixed frame dimensions; content is clipped |
+| `--background '#0b1220'` | Code frame color |
+| `--canvas transparent` | Outer canvas color |
+| `--scale 2` | Raster resolution multiplier; SVG stays vector |
+| `--format svg -o -` | Write to stdout |
+| `--force` | Replace an existing image |
 
-### Theme
+JSON additionally exposes border radius, border color/width, and shadow blur/offset. `--base` selects defaults only when no JSON file is supplied. `frostshot --help` lists the complete interface.
 
-Change the color theme.
+## Use as a library
 
-```bash
-freeze artichoke.hs --theme dracula
+```toml
+[dependencies]
+frostshot = { git = "https://github.com/Mohamedajab/frostshot", tag = "v0.1.0" }
 ```
 
-<br />
+```rust
+use frostshot::{render, Config};
 
-<a href="https://github.com/charmbracelet/freeze/assets/42545625/c693dc80-89b8-43c6-a34e-2d49a332d0c7">
-  <img alt="output of freeze command, Haskell code block with dracula theme" src="./test/golden/svg/dracula.svg" width="600" />
-</a>
-
-### Output
-
-Change the output file location, defaults to `out.svg` or stdout if piped. This
-value supports `.svg`, `.png`, `.webp`.
-
-```bash
-freeze main.go --output out.svg
-freeze main.go --output out.png
-freeze main.go --output out.webp
-
-# or all of the above
-freeze main.go --output out.{svg,png,webp}
-```
-
-### Font
-
-Specify the font family, font size, and font line height of the output image.
-Defaults to `JetBrains Mono`, `14`(px), `1.2`(em).
-
-```bash
-freeze artichoke.hs \
-  --font.family "SF Mono" \
-  --font.size 16 \
-  --line-height 1.4
-```
-
-You can also embed a font file (in TTF, WOFF, or WOFF2 format) using the
-`--font.file` flag.
-
-To use ligatures in the font, you can apply the `--font.ligatures` flag.
-
-### Line Numbers
-
-Show line numbers in the terminal window with the `--show-line-numbers` flag.
-
-```bash
-freeze artichoke.hs --show-line-numbers
-```
-
-To capture only a specific range of line numbers you can use the `--lines` flag.
-
-```bash
-freeze artichoke.hs --show-line-numbers --lines 2,3
-```
-
-### Border Radius
-
-Add rounded corners to the terminal.
-
-```bash
-freeze artichoke.hs --border.radius 8
-```
-
-<br />
-
-<a href="https://github.com/charmbracelet/freeze/assets/42545625/50932b10-56fd-4312-adbd-f64b36a15441">
-  <img alt="code screenshot with corner radius of 8px" src="./test/golden/svg/border-radius.svg" width="600" />
-</a>
-
-### Window
-
-Add window controls to the terminal, macOS-style.
-
-```bash
-freeze artichoke.hs --window
-```
-
-<a href="https://github.com/charmbracelet/freeze/assets/42545625/ba46bc4a-fb36-4718-88d4-f63b93343615">
-  <img alt="output of freeze command, Haskell code block with window controls applied" src="./test/golden/svg/window.svg" width="600" />
-</a>
-
-### Background
-
-Set the background color of the terminal window.
-
-```bash
-freeze artichoke.hs --background "#08163f"
-```
-
-### Height
-
-Set the height of the terminal window.
-
-```bash
-freeze artichoke.hs --height 400
-```
-
-### Border Width
-
-Add a border outline to the terminal window.
-
-```bash
-freeze artichoke.hs --border.width 1 --border.color "#515151" --border.radius 8
-```
-
-<br />
-
-<a href="https://github.com/charmbracelet/freeze/assets/42545625/b9207976-50fe-479b-974b-e1bf2ad1684c">
-  <img alt="output of freeze command, Haskell code block with border applied" src="./test/golden/svg/border-width.svg" width="600" />
-</a>
-
-### Padding
-
-Add padding to the terminal window. You can provide 1, 2, or 4 values.
-
-```bash
-freeze main.go --padding 20          # all sides
-freeze main.go --padding 20,40       # vertical, horizontal
-freeze main.go --padding 20,60,20,40 # top, right, bottom, left
-```
-
-<br />
-
-<a href="https://github.com/charmbracelet/freeze/assets/42545625/41da80bb-a6d8-402b-9f14-c73050720c0f">
-  <img alt="output of freeze command, Haskell code block with padding applied" src="./test/golden/svg/padding.svg" width="600" />
-</a>
-
-### Margin
-
-Add margin to the terminal window. You can provide 1, 2, or 4 values.
-
-```bash
-freeze main.go --margin 20          # all sides
-freeze main.go --margin 20,40       # vertical, horizontal
-freeze main.go --margin 20,60,20,40 # top, right, bottom, left
-```
-
-<br />
-
-<a href="https://github.com/charmbracelet/freeze/assets/42545625/eca78a8e-2dbc-4cfa-81da-6c2194925238">
-  <img alt="output of freeze command, Haskell code block with margin applied" src="./test/golden/svg/margin.svg" width="720" />
-</a>
-
-### Shadow
-
-Add a shadow under the terminal window.
-
-```bash
-freeze artichoke.hs --shadow.blur 20 --shadow.x 0 --shadow.y 10
-```
-
-<br />
-
-<a href="https://github.com/charmbracelet/freeze/assets/42545625/b9a8cc17-5ec6-4004-941b-5ae1b65d2b18">
-  <img alt="output of freeze command, Haskell code block with a shadow" src="./test/golden/svg/shadow.svg" width="720" />
-</a>
-
-## Screenshot TUIs
-
-Use `tmux capture-pane` to generate screenshots of TUIs.
-
-Run your TUI in `tmux` and get it to the state you want to capture.
-Next, use `capture-pane` to capture the pane and pipe that to freeze.
-
-```bash
-hx # in a separate pane
-tmux capture-pane -pet 1 | freeze -c full
-```
-
-<img width="650px" src="./test/golden/svg/helix.svg" alt="helix captured with freeze">
-
-## Configuration
-
-Freeze also supports configuration via a JSON file which can be passed with the
-`--config` / `-c` flag. In general, all `--flag` options map directly to keys
-and values in the config file
-
-There are also some default configurations built into `freeze` which can be passed by name.
-
-- `base`: Simple screenshot of code.
-- `full`: macOS-like screenshot.
-- `user`: Uses `~/.config/freeze/user.json`.
-
-If you use `--interactive` mode, a configuration file will be created for you at
-`~/.config/freeze/user.json`. This will be the default configuration file used
-in your screenshots.
-
-```bash
-freeze -c base main.go
-freeze -c full main.go
-freeze -c user main.go # alias for ~/.config/freeze/user.json
-freeze -c ./custom.json main.go
-```
-
-Here's what an example configuration looks like:
-
-```json
-{
-  "window": false,
-  "border": {
-    "radius": 0,
-    "width": 0,
-    "color": "#515151"
-  },
-  "shadow": false,
-  "padding": [20, 40, 20, 20],
-  "margin": "0",
-  "font": {
-    "family": "JetBrains Mono",
-    "size": 14
-  },
-  "line_height": 1.2
+fn main() -> anyhow::Result<()> {
+    let config = Config {
+        title: "main.rs".into(),
+        show_line_numbers: true,
+        ..Config::default()
+    };
+    let image = render("fn main() {}", Some("rs"), &config)?;
+    std::fs::write("code.svg", &image.svg)?;
+    std::fs::write("code.png", image.png()?)?;
+    std::fs::write("code.webp", image.webp()?)?;
+    Ok(())
 }
 ```
 
-## Contributing
+The hero demonstrates [pretty-ms-rs](https://github.com/Mohamedajab/pretty-ms-rs), a companion Rust library and CLI that turns milliseconds into readable durations such as `1h 2m 3.4s`, with exact decimal input and colon notation.
 
-See [contributing][contribute].
+## Scope
 
-[contribute]: https://github.com/charmbracelet/freeze/contribute
+Frostshot is a focused Rust port of the code/terminal-to-image workflow. It does not implement Freeze's interactive editor, command execution or full-screen terminal emulation. Pipe command output, or capture a TUI's visible pane before rendering. ANSI support covers standard 16/256/truecolor SGR styles, OSC removal, tabs, carriage returns and backspace; cursor-addressed terminal screens are outside its scope. The bundled font covers its own character set; emoji and unsupported scripts can appear as missing glyphs.
 
-## Feedback
+Input is UTF-8, capped at 1 MiB and 2,000 rendered lines. Images are capped at 8,192 logical pixels per dimension and 32 megapixels after scaling. These limits bound image allocations, not execution time for every syntax grammar. All processing stays local. Existing destinations require `--force`; source and config files are protected from replacement.
 
-We’d love to hear your thoughts on this project. Feel free to drop us a note!
+## Development
 
-- [Twitter](https://twitter.com/charmcli)
-- [The Fediverse](https://mastodon.social/@charmcli)
-- [Discord](https://charm.sh/chat)
+```sh
+cargo fmt --check
+cargo clippy --locked --all-targets -- -D warnings
+cargo test --locked
+cargo build --release --locked
+```
 
-## License
-
-[MIT](https://github.com/charmbracelet/freeze/raw/main/LICENSE)
-
----
-
-Part of [Charm](https://charm.sh).
-
-<a href="https://charm.sh/">
-  <img
-    alt="The Charm logo"
-    width="400"
-    src="https://stuff.charm.sh/charm-badge.jpg"
-  />
-</a>
-
-Charm热爱开源 • Charm loves open source
+MIT licensed; see [LICENSE](LICENSE). The bundled font is distributed under the [SIL Open Font License](assets/OFL.txt).

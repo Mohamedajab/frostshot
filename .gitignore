@@ -1,7 +1,4 @@
-*.svg
-*.png
-!test/golden/**/*.svg
-!test/golden/**/*.png
-!examples/*.svg
-/result
-dist/
+/target
+/out.svg
+/out.png
+/out.webp
